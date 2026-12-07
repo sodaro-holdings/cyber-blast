@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Cyber Blast: Silicon Sands</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+
+  <!-- ===== In-race HUD ===== -->
+  <div id="hud" class="hidden">
+    <div class="hud-tl">
+      <div class="hud-stat"><span class="lbl">LAP</span><span id="hud-lap" class="val">1/1</span></div>
+      <div class="hud-stat"><span class="lbl">POS</span><span id="hud-pos" class="val">7th</span></div>
+    </div>
+    <div class="hud-tr">
+      <div class="hud-stat"><span class="lbl">SCORE</span><span id="hud-score" class="val">0</span></div>
+      <div class="hud-stat"><span class="lbl">TIME</span><span id="hud-time" class="val">0:00.0</span></div>
+    </div>
+    <div id="hud-alert" class="hud-alert hidden">⚠ FIREWALL CHECKPOINT AHEAD</div>
+    <div id="hud-msg" class="hud-msg hidden"></div>
+    <div class="hud-bl">
+      <div class="hud-stat"><span class="lbl">INTEL</span><span id="hud-intel" class="val">0/4</span></div>
+      <div id="hud-status" class="status"></div>
+    </div>
+    <div class="hud-br">
+      <div class="speed"><span id="hud-speed" class="val">0</span><span class="lbl">KM/H</span></div>
+      <div class="bar"><div id="hud-bar"></div></div>
+    </div>
+  </div>
+
+  <!-- ===== Title screen ===== -->
+  <div id="title" class="screen">
+    <div class="title-wrap">
+      <div class="logo"><span class="logo-top">CYBER</span><span class="logo-bot">BLAST</span></div>
+      <div class="tagline">SILICON SANDS &nbsp;·&nbsp; Outrace the threats. Learn the defenses.</div>
+      <div class="panel">
+        <p class="story">Rogue bots are racing across the Silicon Sands to breach the network. Drive through each
+          <b>Firewall Checkpoint</b>, crack the intel challenge to open the gate, and beat them to the finish.
+          First-try answers earn turbo boosts. Three in a row powers up your Firewall Shield.</p>
+        <div class="section-label">Choose your mission pack</div>
+        <div id="packs" class="packs"><div class="loading">Loading mission packs…</div></div>
+        <div class="section-label">Race length</div>
+        <div class="modes">
+          <button class="mode active" data-mode="sprint"><b>Sprint</b><span>1 lap · 4 checkpoints</span></button>
+          <button class="mode" data-mode="gp"><b>Grand Prix</b><span>3 laps · 12 checkpoints</span></button>
+        </div>
+        <button id="start" class="btn primary big" disabled>LOADING…</button>
+        <div id="best" class="best"></div>
+        <div class="controls">←/→ or A/D steer &nbsp;·&nbsp; ↑/W accelerate &nbsp;·&nbsp; ↓/S brake &nbsp;·&nbsp; 1–4 answer &nbsp;·&nbsp; P pause &nbsp;·&nbsp; M sound</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Checkpoint challenge ===== -->
+  <div id="challenge" class="screen hidden">
+    <div class="card">
+      <div class="card-head"><span id="ch-gate">FIREWALL CHECKPOINT</span><span id="ch-cat" class="chip"></span></div>
+      <h2 id="ch-title"></h2>
+      <p id="ch-brief" class="brief"></p>
+      <h3 id="ch-q"></h3>
+      <div id="ch-choices" class="choices"></div>
+      <div id="ch-feedback" class="feedback hidden"></div>
+      <button id="ch-continue" class="btn primary hidden">OPEN THE GATE ▶</button>
+    </div>
+  </div>
+
+  <!-- ===== Pause ===== -->
+  <div id="pause" class="screen hidden">
+    <div class="card small">
+      <h2>PAUSED</h2>
+      <p>Press <b>P</b> or <b>Esc</b> to resume.</p>
+      <div class="row">
+        <button id="pause-resume" class="btn primary">Resume</button>
+        <button id="pause-quit" class="btn">Quit to menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Results ===== -->
+  <div id="results" class="screen hidden">
+    <div class="card wide">
+      <h1 id="res-title"></h1>
+      <div id="res-stats" class="stats"></div>
+      <h3>Intel debrief</h3>
+      <ul id="res-log" class="debrief"></ul>
+      <div class="row">
+        <button id="res-again" class="btn primary">Race again</button>
+        <button id="res-menu" class="btn">Change mission</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Touch controls (phones / tablets) ===== -->
+  <div id="touch" class="hidden">
+    <button data-k="left" class="t-btn t-left">◀</button>
+    <button data-k="right" class="t-btn t-right">▶</button>
+    <button data-k="slower" class="t-btn t-brake">BRAKE</button>
+  </div>
+</div>
+
+<!-- Content packs are listed in content/manifest.js (that's the file you edit each week). -->
+<script src="content/manifest.js"></script>
+<script src="js/art.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
