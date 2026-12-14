@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base href="../">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cyber Blast: Byte Trail</title>
+<meta name="description" content="A cybersecurity awareness adventure across America: travel the Oregon Trail, Lincoln Highway, Route 66, Highway 1 and the Overseas Highway, beat scams, climb malware towers and learn history and holidays along the way.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trail/css/trail.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- TITLE -->
+  <section id="title" class="screen hidden">
+    <div class="title-card">
+      <div class="logo">CYBER BLAST</div>
+      <div class="logo-sub">BYTE TRAIL</div>
+      <p class="tag">An adventure across America. Beat the scammers, climb the malware towers, learn the history.</p>
+      <div class="title-btns">
+        <button id="new" class="btn primary big">▶ New journey</button>
+        <button id="continue" class="btn big hidden">Continue</button>
+        <button id="how" class="btn">How to play</button>
+      </div>
+      <div id="howto" class="howto hidden">
+        <ul>
+          <li><b>Pick a route</b>: the Oregon Trail, Lincoln Highway, Route 66, Highway 1 or the Overseas Highway, and a departure month. Different months bring different <b>holidays</b> and seasons.</li>
+          <li><b>Travel</b> day by day. Manage food &amp; fuel, cash, morale, device security and your crew's health. Pick a pace and rest when needed.</li>
+          <li><b>Road events</b> are real-world scams: fake Wi-Fi, card skimmers, toll texts, QR stickers and more. Choose wisely.</li>
+          <li><b>Every stop</b> has a history note and a security challenge you must answer to continue.</li>
+          <li><b>Towers</b>: at some stops the BOTLORD holds the network tower. Run, jump and climb ladders past malware orbs to reach the terminal. Grab a PATCH to delete orbs.</li>
+        </ul>
+        <p class="keys">Keyboard: Space travel/stop · 1–4 answer · M sound · Tower: ←→ move, ↑↓ climb, Space jump. Touch controls appear on phones.</p>
+      </div>
+      <p class="links"><a href="index.html">Play Cyber Blast 2.0 (Neon Grid)</a> · <a href="v1/">Play v1 (Silicon Sands)</a></p>
+    </div>
+  </section>
+
+  <!-- SETUP -->
+  <section id="setup" class="screen hidden">
+    <div class="panel">
+      <h1>Plan your journey</h1>
+      <h3>1 · Choose a route</h3>
+      <div id="routes" class="routes"></div>
+      <canvas id="setup-map" width="480" height="300"></canvas>
+      <div class="setup-grid">
+        <div>
+          <h3>2 · Departure</h3>
+          <select id="month"></select>
+          <p id="trip-est" class="muted"></p>
+          <p id="trip-hol" class="hol"></p>
+        </div>
+        <div>
+          <h3>3 · Name your crew</h3>
+          <div id="crew-names">
+            <input maxlength="12" placeholder="Byte"><input maxlength="12" placeholder="Nova"><input maxlength="12" placeholder="Patch"><input maxlength="12" placeholder="Echo">
+          </div>
+          <h3>4 · Challenge pack</h3>
+          <select id="pack"></select>
+        </div>
+      </div>
+      <div class="setup-btns"><button id="setup-back" class="btn">Back</button><button id="setup-go" class="btn primary big">Start the journey ▶</button></div>
+    </div>
+  </section>
+
+  <!-- PLAY -->
+  <section id="play" class="screen hidden">
+    <div class="scene-wrap"><canvas id="scene" width="480" height="216"></canvas>
+      <div class="scene-top"><span id="d-route"></span><span id="d-next"></span></div>
+    </div>
+    <div class="dash">
+      <div class="row">
+        <div class="date"><b id="d-date"></b><span id="d-season"></span></div>
+        <div class="score">SCORE <b id="d-score">0</b></div>
+      </div>
+      <div class="prog"><i id="d-prog"></i><span id="d-miles"></span></div>
+      <div class="bars">
+        <div class="bar" id="b-sup"><span>🍞 Supplies</span><div><i></i></div><b></b></div>
+        <div class="bar" id="b-mor"><span>😀 Morale</span><div><i></i></div><b></b></div>
+        <div class="bar" id="b-sec"><span>🛡 Security</span><div><i></i></div><b></b></div>
+        <div class="cash">💵 <b id="d-cash"></b></div>
+      </div>
+      <div id="crew" class="crew"></div>
+      <div class="actions">
+        <button id="btn-challenge" class="btn primary hidden">🔐 Stop challenge</button>
+        <button id="btn-go" class="btn primary">▶ Travel</button>
+        <button id="btn-pace" class="btn">Pace</button>
+        <button id="btn-rest" class="btn">😴 Rest a day</button>
+        <button id="btn-shop" class="btn hidden">🏪 Shop</button>
+        <button id="btn-map" class="btn">🗺 Map</button>
+        <button id="btn-quit" class="btn ghost">Save &amp; quit</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TOWER -->
+  <section id="tower-screen" class="screen hidden">
+    <div class="tw-head"><span id="tw-title"></span><button id="tw-quit" class="btn ghost small">Leave</button></div>
+    <div class="tw-hud"><span>SCORE <b id="tw-score">0</b></span><span>BONUS <b id="tw-bonus">0</b></span><span id="tw-lives" class="lives"></span><span id="tw-shield" class="shield hidden">PATCH ACTIVE</span></div>
+    <canvas id="tower" width="224" height="256"></canvas>
+    <p class="tw-help">Reach the 🔒 terminal at the top. ←→ move · ↑↓ climb ladders · Space jump · grab the PATCH to delete orbs</p>
+    <div id="pad" class="pad">
+      <div class="dpad">
+        <button data-in="up" class="up">▲</button>
+        <button data-in="left" class="left">◀</button>
+        <button data-in="right" class="right">▶</button>
+        <button data-in="down" class="down">▼</button>
+      </div>
+      <button data-in="jump" class="jump">JUMP</button>
+    </div>
+  </section>
+
+  <!-- END -->
+  <section id="end" class="screen hidden">
+    <div class="panel">
+      <h1 id="end-title"></h1>
+      <p id="end-sub" class="tag"></p>
+      <div id="end-stats" class="stats"></div>
+      <h3>Lessons from the road</h3>
+      <ul id="end-log" class="log"></ul>
+      <div class="setup-btns"><button id="end-title-btn" class="btn">Title</button><button id="end-again" class="btn primary big">New journey ▶</button></div>
+    </div>
+  </section>
+
+  <div id="modal" class="modal hidden"><div id="m-card" class="m-card"></div></div>
+  <div id="toast" class="toast hidden"></div>
+  <div id="loading" class="loading">Loading the trail…</div>
+</div>
+
+<script src="content/manifest.js"></script>
+<script src="trail/js/data.js"></script>
+<script src="trail/js/art.js"></script>
+<script src="trail/js/tower.js"></script>
+<script src="trail/js/game.js"></script>
+</body>
+</html>

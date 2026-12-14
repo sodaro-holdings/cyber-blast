@@ -26,7 +26,27 @@ which recharges in Cinematic view.
 |---|---|
 | `index.html` | Web edition: higher detail, rain, antialiasing. Phones are redirected to mobile (add `?web` to stay). |
 | `mobile.html` | Mobile edition: lighter city, drag-to-steer, auto-accelerate, VISION and BRAKE buttons. |
+| `trail/` | *Byte Trail*: a road-trip adventure across America (works on desktop and phones). |
 | `v1/` | The original 2D desert racer, *Silicon Sands*. |
+
+## Byte Trail (trail/)
+
+A trail-journey adventure with cyber awareness challenges. Pick a route and a departure month,
+then manage supplies, cash, morale, device security and a crew of four as you travel day by day.
+
+- **Routes:** the Oregon Trail (1840s), Lincoln Highway (1913), Route 66 (1926), Highway 1 (Pacific
+  Coast Highway) and the Overseas Highway (Florida Keys). Each stop has a short history note.
+- **Road events** are real-world scams: fake Wi-Fi, card skimmers, toll texts, QR stickers, AI voice
+  clones and more. Safe choices earn points; mistakes cost cash, morale or security.
+- **Holidays and seasons:** the in-game calendar triggers holiday events (New Year's, Valentine's Day,
+  Tax Day, Memorial Day, Independence Day, Labor Day, Cybersecurity Awareness Month, Halloween,
+  Thanksgiving, Cyber Monday, Winter Holidays). Each pairs a history note with the scam that spikes
+  at that time of year. Scenery changes with the season.
+- **Stops:** every stop has a security challenge drawn from the `content/` packs, so weekly packs show
+  up here too. Some stops have a **tower**: a single-screen climbing level where you run, jump and
+  climb ladders past malware orbs to reach the terminal.
+
+Route data, holidays and road events live in `trail/js/data.js`. Progress saves in the browser.
 
 ## Run it
 
