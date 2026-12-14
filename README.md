@@ -1,23 +1,46 @@
-# Cyber Blast: Silicon Sands
+# Cyber Blast 2.0: Neon Grid
 
-A desert-planet kart racer that teaches cybersecurity. Race hover-karts against rogue bots
-(PHISHER, RANSOMRAX, WORMLING, BOTNET-9, ZERO-DAY, SPOOFER) across the Silicon Sands. Every
-**Firewall Checkpoint** stops the race with a short briefing and a quiz question. You need the
-right answer to open the gate.
+A cinematic 3D street racer that teaches cybersecurity. Race hover cars through a neon coastal city
+at night against rogue bots (PHISHER, RANSOMRAX, WORMLING, BOTNET-9, ZERO-DAY, SPOOFER). Every
+**Firewall Checkpoint** stops the race with a terminal-style briefing and a quiz question. You need
+the right answer to open the gate.
 
 - **Correct on the first try:** +500 points and a turbo boost.
 - **Three first-try answers in a row:** Firewall Shield (blocks one collision).
 - **Wrong answer:** a hint, then try again. Fewer points and a short speed throttle ("system lag").
 - **Finish:** place bonus, plus an *Intel Debrief* listing every lesson from the race.
 
-All art is drawn in code and the sound is synthesized, so there are no image or audio files to manage.
+## Hacker visions
+
+Press **V** (or the VISION button on mobile) to cycle views. Hacker visions drain the HACK meter,
+which recharges in Cinematic view.
+
+- **Cinematic:** the city as everyone sees it, with rain, bloom and film grading.
+- **Anon Vision:** green code-rain wireframe. Reveals hidden data shards worth +100 each.
+- **Defcon Vision:** thermal threat map. Tags every rival with its attack type and enlarges the radar.
+  The HUD's DEFCON level (5 → 1) rises as threats get ahead of you.
+
+## Editions
+
+| Page | Edition |
+|---|---|
+| `index.html` | Web edition: higher detail, rain, antialiasing. Phones are redirected to mobile (add `?web` to stay). |
+| `mobile.html` | Mobile edition: lighter city, drag-to-steer, auto-accelerate, VISION and BRAKE buttons. |
+| `v1/` | The original 2D desert racer, *Silicon Sands*. |
 
 ## Run it
 
-Open `index.html` in a browser. No install, server or build step is needed.
+v2 uses JavaScript modules, so it must be served over http rather than opened as a file:
 
-Controls: ←/→ or A/D to steer · ↑/W to accelerate · ↓/S to brake · 1–4 to answer · P to pause · M to toggle sound.
-On phones and tablets, on-screen buttons appear and the kart accelerates automatically.
+```bash
+python3 -m http.server 8765
+```
+
+Then open http://localhost:8765. GitHub Pages serves it as-is. The 3D engine (Three.js 0.160)
+loads from the jsDelivr CDN, so players need internet access to that site.
+
+Controls: ←/→ or A/D to steer · ↑/W to accelerate · ↓/S to brake · V to switch vision ·
+1–4 to answer · P to pause · M to toggle sound.
 
 ## Weekly content updates
 
@@ -78,12 +101,17 @@ Best scores are saved per pack and mode in the browser.
 
 | File | What it does |
 |---|---|
-| `index.html` | Page shell: title screen, HUD, quiz card, results |
-| `css/style.css` | All UI styling |
-| `js/art.js` | Procedural art: rock spires, mesas, fossil ribs, firewall pylons, signs, karts, dune backdrops |
-| `js/game.js` | Road renderer, physics, rivals, checkpoints, quiz flow, scoring, pack loading |
+| `index.html`, `mobile.html` | Page shells: title, HUD, challenge terminal, results |
+| `css/v2.css` | All v2 UI styling |
+| `js/v2/config.js` | Web vs mobile quality settings |
+| `js/v2/world.js` | Track, city, props, checkpoints, boost pads, data shards, vision materials |
+| `js/v2/cars.js` | Hover-car models, labels and threat rings |
+| `js/v2/fx.js` | Bloom and colour-grade post-processing, code rain, weather |
+| `js/v2/main.js` | Physics, rivals, camera, quiz flow, scoring, HUD, input, pack loading |
+| `v1/` | The original 2D game |
 
-Tuning constants such as speed, checkpoint positions, boost pads and points are at the top of `js/game.js`.
+Tuning constants such as speed, checkpoint positions, boost pads and points are at the top of `js/v2/main.js`.
+Both versions share the same `content/` packs.
 
 ## Ideas for later
 

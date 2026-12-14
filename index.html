@@ -3,22 +3,36 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <title>Cyber Blast: Silicon Sands</title>
-  <meta name="claude:search" content="A browser kart-racing game set on a desert planet where you race hover-karts against rogue bot rivals. Each firewall checkpoint pauses the race for a cybersecurity quiz about phishing, ransomware and real historical breaches; correct answers earn turbo boosts. Pseudo-3D arcade racer with dunes, twin suns and neon cyan accents, plus an intel debrief at the finish.">
+  <title>Cyber Blast 2.0: Neon Grid</title>
+  <meta name="claude:search" content="Cyber Blast 2.0 is a cinematic 3D hover-car racing game set in a neon coastal megacity at night, where firewall checkpoints pause the race for cybersecurity quiz questions. Switch between cinematic, ANON code-rain hacker vision and DEFCON threat vision to find data shards and track rival bots. Synthwave night city with rain, bloom and digital code effects.">
+  <script>
+    // WEB EDITION. Phones are sent to the mobile edition unless ?web is in the URL.
+    window.CB_PLATFORM = 'web';
+    (function () {
+      var phone = /Android|iPhone|iPod|Mobile/i.test(navigator.userAgent) ||
+        (window.matchMedia && matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820);
+      if (phone && location.search.indexOf('web') < 0) location.replace('mobile.html' + location.hash);
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/v2.css">
 </head>
-<body>
+<body class="web">
 <div id="app">
-  <canvas id="game"></canvas>
+  <div id="stage"></div>
+  <canvas id="rain"></canvas>
+  <div id="letterbox"><i></i><i></i></div>
 
-  <!-- ===== In-race HUD ===== -->
   <div id="hud" class="hidden">
     <div class="hud-tl">
       <div class="hud-stat"><span class="lbl">LAP</span><span id="hud-lap" class="val">1/1</span></div>
       <div class="hud-stat"><span class="lbl">POS</span><span id="hud-pos" class="val">7th</span></div>
+    </div>
+    <div class="hud-tc">
+      <div id="hud-defcon" class="defcon d5">DEFCON 5</div>
+      <div id="hud-vision" class="vision-chip">CINEMATIC</div>
     </div>
     <div class="hud-tr">
       <div class="hud-stat"><span class="lbl">SCORE</span><span id="hud-score" class="val">0</span></div>
@@ -27,24 +41,30 @@
     <div id="hud-alert" class="hud-alert hidden">⚠ FIREWALL CHECKPOINT AHEAD</div>
     <div id="hud-msg" class="hud-msg hidden"></div>
     <div class="hud-bl">
+      <canvas id="minimap" width="180" height="180"></canvas>
       <div class="hud-stat"><span class="lbl">INTEL</span><span id="hud-intel" class="val">0/4</span></div>
-      <div id="hud-status" class="status"></div>
     </div>
     <div class="hud-br">
+      <div id="hud-status" class="status"></div>
       <div class="speed"><span id="hud-speed" class="val">0</span><span class="lbl">KM/H</span></div>
       <div class="bar"><div id="hud-bar"></div></div>
+      <div class="hack"><span class="lbl">HACK</span><div class="bar small"><div id="hud-hack"></div></div></div>
     </div>
   </div>
 
-  <!-- ===== Title screen ===== -->
   <div id="title" class="screen">
     <div class="title-wrap">
-      <div class="logo"><span class="logo-top">CYBER</span><span class="logo-bot">BLAST</span></div>
-      <div class="tagline">SILICON SANDS &nbsp;·&nbsp; Outrace the threats. Learn the defenses.</div>
+      <div class="logo" data-text="CYBER BLAST"><span>CYBER BLAST</span></div>
+      <div class="ver">2.0 <b>// NEON GRID</b></div>
+      <div class="tagline">Outrace the threats. Hack the city. Learn the defenses.</div>
       <div class="panel">
-        <p class="story">Rogue bots are racing across the Silicon Sands to breach the network. Drive through each
-          <b>Firewall Checkpoint</b>, crack the intel challenge to open the gate, and beat them to the finish.
-          First-try answers earn turbo boosts. Three in a row powers up your Firewall Shield.</p>
+        <p class="story">Rogue bots are tearing through Neon Grid to breach the network. Hit every <b>Firewall Checkpoint</b>,
+          crack the intel challenge to open the gate, and switch <b>hacker visions</b> to see what the city hides.</p>
+        <div class="visions">
+          <div class="vcard cin"><b>CINEMATIC</b><span>The city as everyone sees it.</span></div>
+          <div class="vcard anon"><b>ANON VISION</b><span>Code-rain wireframe. Reveals hidden data shards (+100).</span></div>
+          <div class="vcard def"><b>DEFCON VISION</b><span>Thermal threat map. Tags every rival and its attack type.</span></div>
+        </div>
         <div class="section-label">Choose your mission pack</div>
         <div id="packs" class="packs"><div class="loading">Loading mission packs…</div></div>
         <div class="section-label">Race length</div>
@@ -52,63 +72,83 @@
           <button class="mode active" data-mode="sprint"><b>Sprint</b><span>1 lap · 4 checkpoints</span></button>
           <button class="mode" data-mode="gp"><b>Grand Prix</b><span>3 laps · 12 checkpoints</span></button>
         </div>
-        <button id="start" class="btn primary big" disabled>LOADING…</button>
+        <button id="start" class="btn primary big" disabled>BOOTING…</button>
         <div id="best" class="best"></div>
-        <div class="controls">←/→ or A/D steer &nbsp;·&nbsp; ↑/W accelerate &nbsp;·&nbsp; ↓/S brake &nbsp;·&nbsp; 1–4 answer &nbsp;·&nbsp; P pause &nbsp;·&nbsp; M sound</div>
+        <div class="controls">←/→ or A/D steer · ↑/W accelerate · ↓/S brake · <b>V</b> switch vision · 1–4 answer · P pause · M sound</div>
+        <div class="links"><a href="mobile.html">Mobile edition</a> · <a href="v1/">Play v1 (Silicon Sands)</a></div>
       </div>
     </div>
   </div>
 
-  <!-- ===== Checkpoint challenge ===== -->
   <div id="challenge" class="screen hidden">
-    <div class="card">
-      <div class="card-head"><span id="ch-gate">FIREWALL CHECKPOINT</span><span id="ch-cat" class="chip"></span></div>
-      <h2 id="ch-title"></h2>
-      <p id="ch-brief" class="brief"></p>
-      <h3 id="ch-q"></h3>
-      <div id="ch-choices" class="choices"></div>
-      <div id="ch-feedback" class="feedback hidden"></div>
-      <button id="ch-continue" class="btn primary hidden">OPEN THE GATE ▶</button>
+    <div class="term">
+      <div class="term-bar"><span class="dots"><i></i><i></i><i></i></span><span id="ch-gate">firewall://checkpoint</span><span id="ch-cat" class="chip"></span></div>
+      <div class="term-body">
+        <div class="prompt">&gt; INTRUSION DETECTED. AUTHENTICATE TO OPEN GATE_</div>
+        <h2 id="ch-title"></h2>
+        <p id="ch-brief" class="brief"></p>
+        <h3 id="ch-q"></h3>
+        <div id="ch-choices" class="choices"></div>
+        <div id="ch-feedback" class="feedback hidden"></div>
+        <button id="ch-continue" class="btn primary hidden">OPEN THE GATE ▶</button>
+      </div>
     </div>
   </div>
 
-  <!-- ===== Pause ===== -->
   <div id="pause" class="screen hidden">
-    <div class="card small">
-      <h2>PAUSED</h2>
-      <p>Press <b>P</b> or <b>Esc</b> to resume.</p>
-      <div class="row">
-        <button id="pause-resume" class="btn primary">Resume</button>
-        <button id="pause-quit" class="btn">Quit to menu</button>
+    <div class="term small">
+      <div class="term-bar"><span class="dots"><i></i><i></i><i></i></span><span>system://paused</span></div>
+      <div class="term-body center">
+        <h2>PAUSED</h2>
+        <p>Press <b>P</b> or <b>Esc</b> to resume.</p>
+        <div class="row">
+          <button id="pause-resume" class="btn primary">Resume</button>
+          <button id="pause-quit" class="btn">Quit to menu</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- ===== Results ===== -->
   <div id="results" class="screen hidden">
-    <div class="card wide">
-      <h1 id="res-title"></h1>
-      <div id="res-stats" class="stats"></div>
-      <h3>Intel debrief</h3>
-      <ul id="res-log" class="debrief"></ul>
-      <div class="row">
-        <button id="res-again" class="btn primary">Race again</button>
-        <button id="res-menu" class="btn">Change mission</button>
+    <div class="term wide">
+      <div class="term-bar"><span class="dots"><i></i><i></i><i></i></span><span>debrief://race-report</span></div>
+      <div class="term-body">
+        <h1 id="res-title"></h1>
+        <div id="res-stats" class="stats"></div>
+        <h3>Intel debrief</h3>
+        <ul id="res-log" class="debrief"></ul>
+        <div class="row">
+          <button id="res-again" class="btn primary">Race again</button>
+          <button id="res-menu" class="btn">Change mission</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- ===== Touch controls (phones / tablets) ===== -->
   <div id="touch" class="hidden">
-    <button data-k="left" class="t-btn t-left">◀</button>
-    <button data-k="right" class="t-btn t-right">▶</button>
-    <button data-k="slower" class="t-btn t-brake">BRAKE</button>
+    <div id="steer-zone"><span>DRAG TO STEER</span></div>
+    <button id="t-vision" class="t-btn">VISION</button>
+    <button id="t-brake" class="t-btn">BRAKE</button>
   </div>
+
+  <div id="boot" class="screen"><div class="boot-box"><div class="boot-title">CYBER BLAST 2.0</div><div id="boot-line">&gt; initializing neon grid…</div><div class="bar"><div id="boot-bar"></div></div></div></div>
 </div>
 
-<!-- Content packs are listed in content/manifest.js (that's the file you edit each week). -->
+<!-- Weekly content packs: edit content/manifest.js -->
 <script src="content/manifest.js"></script>
-<script src="js/art.js"></script>
-<script src="js/game.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module" src="js/v2/main.js"></script>
+<script>
+  // If the 3D engine can't load (offline, blocked CDN, or opened as a file), say so instead of hanging.
+  setTimeout(function () {
+    if (!window.__cbBooted) document.getElementById('boot-line').textContent =
+      '> could not start the 3D engine. Check your internet connection, or serve the folder over http (see README).';
+  }, 12000);
+</script>
 </body>
 </html>
