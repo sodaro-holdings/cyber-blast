@@ -27,9 +27,13 @@ which recharges in Cinematic view.
 | `index.html` | Web edition: higher detail, rain, antialiasing. Phones are redirected to mobile (add `?web` to stay). |
 | `mobile.html` | Mobile edition: lighter city, drag-to-steer, auto-accelerate, VISION and BRAKE buttons. |
 | `trail/` | *Byte Trail*: a road-trip adventure across America (works on desktop and phones). |
+| `office/` | *Insider Access*: walk a virtual office during an authorized physical and social engineering assessment. |
 | `v1/` | The original 2D desert racer, *Silicon Sands*. |
 
 ## Byte Trail (trail/)
+
+Tick **Future mode · 2077** on the setup screen for hover vehicles, delivery drones, holo billboards and a neon road.
+
 
 A trail-journey adventure with cyber awareness challenges. Pick a route and a departure month,
 then manage supplies, cash, morale, device security and a crew of four as you travel day by day.
@@ -47,6 +51,30 @@ then manage supplies, cash, morale, device security and a crew of four as you tr
   climb ladders past malware orbs to reach the terminal.
 
 Route data, holidays and road events live in `trail/js/data.js`. Progress saves in the browser.
+
+## Insider Access (office/)
+
+A third-person (V for first-person) walk-around of a fictional company, *Halcyon Grid Systems*. You play an
+authorized assessor working under written rules of engagement.
+
+- **12 physical findings** to spot and photograph: a password on a sticky note, an unlocked laptop, a network
+  diagram with IP ranges on a whiteboard, unattended printouts, a propped server-room door, a default-password
+  label, a dropped USB drive, the Wi-Fi password on the fridge, a live lobby network jack, unshredded documents,
+  an open admin session and a badge left on a desk. Each has a quiz, the evidence photo and the defender's fix.
+- **4 staff encounters** that teach social engineering the right way: reception check-in, a tailgating test at
+  the badge door, a break-room chat where people overshare, and a security guard who challenges you. Choices
+  are graded *professional*, *acceptable* or *rules-of-engagement violation* (for example using a found
+  password, or refusing to stop when challenged).
+- **Training mode** shows markers with unlimited recon scans (F) and no timer. **Assessment mode** has no
+  markers, 3 scans and 12 minutes.
+- An **awareness kiosk** serves questions from this week's pack, so the weekly updates appear here too.
+- Leaving through the exit writes a **findings report** (severity, recommendation, result and grade) that can be
+  printed or saved as a PDF.
+- **Cinematic rendering**: procedurally modelled people with joints, faces that blink and look at you, walk,
+  idle and seated typing animation, skin and fabric materials, image-based lighting, soft shadows, ambient
+  occlusion and a film grade. Phones get a lighter version automatically.
+
+Everything in the building is fictional. The scenarios teach what assessors look for and how defenders fix it.
 
 ## Run it
 
@@ -128,6 +156,11 @@ Best scores are saved per pack and mode in the browser.
 | `js/v2/cars.js` | Hover-car models, labels and threat rings |
 | `js/v2/fx.js` | Bloom and colour-grade post-processing, code rain, weather |
 | `js/v2/main.js` | Physics, rivals, camera, quiz flow, scoring, HUD, input, pack loading |
+| `office/js/data.js` | Insider Access findings, encounters and briefing (edit to add scenarios) |
+| `office/js/building.js` | The office floor, furniture, props and hotspots |
+| `office/js/people.js` | Procedural human characters and their animation |
+| `office/js/cinema.js` | Image-based lighting, shadows, ambient occlusion and film grade |
+| `office/js/main.js` | Player, NPCs, encounters, HUD, minimap, report |
 | `v1/` | The original 2D game |
 
 Tuning constants such as speed, checkpoint positions, boost pads and points are at the top of `js/v2/main.js`.

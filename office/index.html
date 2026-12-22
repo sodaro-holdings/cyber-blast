@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base href="../">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Cyber Blast: Insider Access</title>
+<meta name="description" content="Walk a virtual office during an authorized physical and social engineering assessment. Find exposed passwords, unlocked laptops and network diagrams, handle staff encounters by the rules, and write the report.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Inter:wght@400;600;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="office/css/office.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div class="visor"></div>
+
+<!-- TITLE -->
+<section id="title" class="title hidden">
+  <div class="t-card">
+    <div class="t-kicker">CYBER BLAST · GAME 4</div>
+    <h1 class="logo">INSIDER ACCESS</h1>
+    <p class="t-sub">A virtual office for physical &amp; social engineering assessment training</p>
+    <p class="t-text">You've been hired to test <b>Halcyon Grid Systems</b>. Walk the floor, spot exposed passwords, unlocked machines and network diagrams, handle staff encounters within your rules of engagement, and write a professional report.</p>
+    <div class="modes">
+      <button id="start-training" class="mode-btn"><span class="m1">TRAINING</span><span class="m2">Markers, hints, unlimited scans, no timer</span><em id="best-training"></em></button>
+      <button id="start-assessment" class="mode-btn hot"><span class="m1">ASSESSMENT</span><span class="m2">No markers, 3 scans, 12 minutes</span><em id="best-assessment"></em></button>
+    </div>
+    <p class="t-note">Everything in this building is fictional. Use what you learn only on engagements you're authorized to perform.</p>
+    <p id="kiosk-note" class="t-note"></p>
+    <p class="t-links"><a href="index.html">Neon Grid 2.0</a> · <a href="trail/">Byte Trail</a> · <a href="v1/">Silicon Sands v1</a></p>
+  </div>
+</section>
+
+<!-- HUD -->
+<div id="hud" class="hud hidden">
+  <div class="h-tl">
+    <div id="h-mode" class="h-mode"></div>
+    <div class="h-obj"><span>OBJECTIVE</span><b id="h-obj"></b></div>
+  </div>
+  <div class="h-tr">
+    <div class="h-box"><span>ISSUES</span><b id="h-found">0</b></div>
+    <div class="h-box"><span>SCORE</span><b id="h-score">0</b></div>
+    <div class="h-box"><span>TIME</span><b id="h-time">∞</b></div>
+    <button id="b-notes" class="h-btn">NOTES</button><button id="b-pause" class="h-btn">❚❚</button>
+  </div>
+  <canvas id="minimap" width="180" height="135"></canvas>
+  <div id="h-scan" class="h-scan">SCAN READY</div>
+  <div id="crosshair" class="crosshair hidden"></div>
+  <div id="hud-prompt" class="prompt hidden"></div>
+  <div id="lock-hint" class="lock-hint hidden">Click to look around · E inspect · F scan · N notes</div>
+  <div id="notes" class="notes hidden"><h3>Field notes</h3><ul id="notes-list"></ul></div>
+  <div class="touch">
+    <div id="joy" class="joy hidden"><div id="joy-knob"></div></div>
+    <button id="t-use" class="tb use">USE</button>
+    <button id="t-scan" class="tb scan">SCAN</button>
+    <button id="t-notes" class="tb notes-b">NOTES</button>
+    <button id="t-view" class="tb view-b">VIEW</button>
+  </div>
+</div>
+
+<!-- REPORT -->
+<section id="report" class="report hidden">
+  <div class="r-card">
+    <div class="r-head">
+      <div><div class="t-kicker">PHYSICAL &amp; SOCIAL ENGINEERING ASSESSMENT</div><h1>Findings Report</h1><p id="r-meta" class="muted"></p></div>
+      <div class="r-grade"><b id="r-grade"></b><span id="r-grade-t"></span></div>
+    </div>
+    <div id="r-stats" class="r-stats"></div>
+    <table class="r-table"><thead><tr><th>Severity</th><th>Finding</th><th>Recommendation</th><th>Result</th></tr></thead><tbody id="r-table"></tbody></table>
+    <p class="muted">Missed items are listed so you can learn what to look for next time. This training report is fictional.</p>
+    <div class="row no-print"><button id="r-print" class="btn">🖨 Print / save PDF</button><button id="r-again" class="btn primary">Back to title</button></div>
+  </div>
+</section>
+
+<div id="modal" class="modal hidden"><div id="m-card" class="m-card"></div></div>
+<div id="toast" class="toast hidden"></div>
+<div id="loading" class="loading">Loading the building…</div>
+
+<script src="content/manifest.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module" src="office/js/main.js"></script>
+<script>
+  setTimeout(function () { if (!window.__ioBooted) document.getElementById('loading').textContent = 'Could not start the 3D engine. Check your connection (it loads from cdn.jsdelivr.net) and open the page over http(s).'; }, 12000);
+</script>
+</body>
+</html>

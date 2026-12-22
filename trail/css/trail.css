@@ -179,3 +179,12 @@ select, input { width: 100%; background: #0b1426; color: var(--ink); border: 2px
   .actions .btn { flex: 1 1 45%; font-size: 14px; padding: 9px 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .screen, .modal { animation: none; } }
+
+/* Future mode · 2077 */
+.era { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; line-height: 1.4; }
+.era input { width: 20px; height: 20px; margin-top: 2px; accent-color: #5ff0ff; }
+.era b { display: block; color: #5ff0ff; }
+body.future .scene-wrap { border-color: #5ff0ff; box-shadow: 0 0 22px -4px #5ff0ff, inset 0 0 0 1px #ff4fd8; }
+body.future #scene { filter: saturate(1.25) contrast(1.08) hue-rotate(-8deg); }
+body.future .scene-wrap::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 60%, rgba(40,0,60,.45)); }
+body.future .scene-top span { border: 1px solid rgba(95,240,255,.5); color: #b8fbff; }

@@ -161,10 +161,16 @@
   }
 
   // ---------- vehicles ----------
-  function vehicle(ctx, kind, x, y, t, deco) {
-    const b = Math.round(Math.sin(t * 18) * 0.6);
+  function vehicle(ctx, kind, x, y, t, deco, future) {
+    const b = future ? Math.round(Math.sin(t * 4) * 1.5) : Math.round(Math.sin(t * 18) * 0.6);
     y += b;
-    const wheel = (wx) => { R(ctx, wx - 3, y - 4, 7, 7, '#1a1a1a'); R(ctx, wx - 1, y - 2, 3, 3, (Math.floor(t * 12) % 2) ? '#9a9a9a' : '#6a6a6a'); };
+    if (future) {
+      y -= 9;
+      const g = ctx.createRadialGradient(x + 24, y + 12, 2, x + 24, y + 12, 34);
+      g.addColorStop(0, 'rgba(95,240,255,.55)'); g.addColorStop(1, 'rgba(95,240,255,0)');
+      ctx.fillStyle = g; ctx.fillRect(x - 12, y + 2, 72, 20);
+    }
+    const wheel = future ? (wx) => { R(ctx, wx - 4, y - 2, 9, 3, '#1a2238'); R(ctx, wx - 3, y + 1, 7, 2, (Math.floor(t * 16) % 2) ? '#5ff0ff' : '#b8fbff'); } : (wx) => { R(ctx, wx - 3, y - 4, 7, 7, '#1a1a1a'); R(ctx, wx - 1, y - 2, 3, 3, (Math.floor(t * 12) % 2) ? '#9a9a9a' : '#6a6a6a'); };
     if (kind === 'wagon') {
       R(ctx, x, y - 12, 44, 9, '#7a4a2a'); R(ctx, x, y - 12, 44, 2, '#9a6a3a');
       ctx.fillStyle = '#f0ead8'; ctx.beginPath(); ctx.moveTo(x + 2, y - 12); ctx.quadraticCurveTo(x + 22, y - 36, x + 42, y - 12); ctx.fill();
@@ -188,7 +194,36 @@
       R(ctx, x, y - 12, 44, 9, '#ff8fb0'); R(ctx, x + 26, y - 20, 2, 8, '#2a2a2a'); R(ctx, x + 8, y - 22, 20, 2, '#2a2a2a'); R(ctx, x + 30, y - 18, 10, 6, '#bfe4ff');
       R(ctx, x - 4, y - 14, 6, 8, '#2a2a2a'); wheel(x + 9); wheel(x + 36);
     }
+    if (future) { R(ctx, x - 2, y - 7, 3, 2, '#ff4fd8'); R(ctx, x + 2, y - 6, 44, 1, '#5ff0ff'); }
     if (deco === 'lights') { const cols = ['#ff4040', '#40ff60', '#ffd040', '#40a0ff']; for (let k = 0; k < 8; k++) R(ctx, x + 3 + k * 6, y - 13 - (k % 2), 2, 2, cols[(k + Math.floor(t * 4)) % 4]); }
+  }
+
+  // ---------- future overlay (2077) ----------
+  function future(ctx, t, off, moving) {
+    // neon road edge + scrolling grid
+    R(ctx, 0, ROAD_Y - 1, W, 1, 'rgba(95,240,255,.8)'); R(ctx, 0, H - 2, W, 1, 'rgba(255,79,216,.7)');
+    ctx.fillStyle = 'rgba(95,240,255,.25)';
+    for (let i = -1; i < 14; i++) { const gx = ((i * 40 - off * 1.0) % 520 + 520) % 520 - 20; ctx.fillRect(gx, ROAD_Y + 2, 1, H - ROAD_Y - 4); }
+    // holo billboards (parallax)
+    const ads = ['PATCH TUESDAY', 'MFA = ON', 'VERIFY LINKS', 'ZERO TRUST', 'BACKUP 3-2-1'];
+    for (let i = 0; i < 3; i++) {
+      const bx = ((i * 190 - off * 0.35) % 570 + 570) % 570 - 90, by = 34 + (i % 2) * 18;
+      const flick = (Math.sin(t * 9 + i * 3) > -0.92) ? 1 : 0.3;
+      ctx.globalAlpha = 0.75 * flick; R(ctx, bx + 30, by + 20, 1, ROAD_Y - by - 40, '#5ff0ff');
+      ctx.fillStyle = i % 2 ? 'rgba(255,79,216,.28)' : 'rgba(95,240,255,.25)'; ctx.fillRect(bx, by, 64, 20);
+      ctx.strokeStyle = i % 2 ? '#ff4fd8' : '#5ff0ff'; ctx.strokeRect(bx + 0.5, by + 0.5, 63, 19);
+      ctx.fillStyle = '#fff'; ctx.font = '7px monospace'; ctx.textAlign = 'center'; ctx.fillText(ads[(i + Math.floor(off / 570)) % ads.length], bx + 32, by + 13);
+      ctx.globalAlpha = 1;
+    }
+    // delivery drones
+    for (let i = 0; i < 4; i++) {
+      const dx = ((hash(i + 40) * W + t * (18 + i * 7) * (i % 2 ? -1 : 1)) % (W + 40) + W + 40) % (W + 40) - 20;
+      const dy = 20 + hash(i + 9) * 50 + Math.sin(t * 2 + i) * 3;
+      R(ctx, dx - 5, dy, 10, 3, '#1a2238'); R(ctx, dx - 7, dy - 1, 4, 1, '#9aa'); R(ctx, dx + 3, dy - 1, 4, 1, '#9aa');
+      R(ctx, dx - 1, dy + 3, 2, 3, '#ffd166'); R(ctx, dx - 1, dy + 1, 2, 1, (Math.floor(t * 6 + i) % 2) ? '#ff4060' : '#40ff80');
+    }
+    // speed lines while travelling
+    if (moving) { ctx.fillStyle = 'rgba(184,251,255,.35)'; for (let i = 0; i < 6; i++) { const ly = ROAD_Y - 30 + hash(i + 70) * 40; const lx = ((hash(i + 80) * W - t * 400) % W + W) % W; ctx.fillRect(lx, ly, 26, 1); } }
   }
 
   // ---------- weather + holiday particles ----------
@@ -357,5 +392,5 @@
     }
   }
 
-  window.TRAIL_ART = { W, H, ROAD_Y, sky, farLayer, ground, props, vehicle, particles, fireworks, landmark, map, THEMES, hash };
+  window.TRAIL_ART = { W, H, ROAD_Y, future, sky, farLayer, ground, props, vehicle, particles, fireworks, landmark, map, THEMES, hash };
 })();

@@ -240,7 +240,24 @@ export class World {
     scene.fog = new THREE.FogExp2(0x1b0c2c, Q.fog);
     this.buildSky(); this.buildLights(); this.buildGround(); this.buildRoad();
     this.buildCity(); this.buildProps(); this.buildGates(); this.buildPads(); this.buildShards();
-    this.buildEnvironment();
+    this.buildEnvironment(); this.buildSkyTraffic();
+  }
+
+  // Flying traffic: hover cars and drones cruising in lanes above the track.
+  buildSkyTraffic() {
+    const T = this.track, r = rng(77);
+    const body = new THREE.BoxGeometry(5, 1.4, 2.4), strip = new THREE.BoxGeometry(5.1, 0.25, 2.5), tail = new THREE.BoxGeometry(0.2, 0.5, 2);
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x141826, metalness: 0.8, roughness: 0.35 });
+    const cyan = new THREE.MeshBasicMaterial({ color: 0x2ef6ff }), pink = new THREE.MeshBasicMaterial({ color: 0xff3ed8 }), red = new THREE.MeshBasicMaterial({ color: 0xff2040 });
+    this.flyers = [];
+    for (let i = 0; i < (Q.skyTraffic || 0); i++) {
+      const g = new THREE.Group();
+      const b = new THREE.Mesh(body, bodyMat), st = new THREE.Mesh(strip, r() > 0.5 ? cyan : pink), tl = new THREE.Mesh(tail, red);
+      st.position.y = -0.55; tl.position.x = -2.6; g.add(b, st, tl);
+      this.reg(b, this.mats.anonWire, this.mats.defconWire);
+      this.scene.add(g);
+      this.flyers.push({ g, s: r() * T.length, speed: (40 + r() * 50) * (r() > 0.5 ? 1 : -1), lat: (r() - 0.5) * 160, h: 26 + r() * 60, bob: r() * 6 });
+    }
   }
 
   reg(mesh, anon, defcon) { this.swaps.push({ mesh, cin: mesh.material, anon, defcon }); }
@@ -555,6 +572,16 @@ export class World {
     for (const g of this.gates) g.fieldMat.uniforms.time.value = this.time;
     this.padMat.map.offset.y -= dt * 2.2;
     this.beaconMat.color.setRGB(Math.sin(this.time * 3) > 0.2 ? 1 : 0.12, 0, 0.06);
+    if (this.flyers) {
+      const T = this.track, p = new THREE.Vector3(), q = new THREE.Vector3();
+      for (const f of this.flyers) {
+        f.s = T.wrap(f.s + f.speed * dt);
+        T.curve.getPointAt(f.s / T.length, p); T.curve.getPointAt(T.wrap(f.s + Math.sign(f.speed) * 4) / T.length, q);
+        const dir = q.clone().sub(p).normalize(), side = new THREE.Vector3(-dir.z, 0, dir.x);
+        f.g.position.copy(p).addScaledVector(side, f.lat); f.g.position.y += f.h + Math.sin(this.time * 1.3 + f.bob) * 1.2;
+        f.g.rotation.y = Math.atan2(-dir.z, dir.x);
+      }
+    }
     for (const sh of this.shards) if (sh.grp.visible) { sh.grp.children[0].rotation.y += dt * 2; sh.grp.children[1].rotation.y -= dt * 1.2; sh.grp.children[1].rotation.x += dt * 0.7; }
   }
 }

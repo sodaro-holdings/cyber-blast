@@ -7,7 +7,10 @@
   const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const SAVE_KEY = 'bytetrail.save', BEST_KEY = 'bytetrail.best.';
+  let FUTURE = false;
+  function setFuture(on) { FUTURE = !!on; document.body.classList.toggle('future', FUTURE); store.set('bytetrail.future', FUTURE ? '1' : '0'); if (typeof J !== 'undefined' && J) drawScene(); }
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } }, del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } } };
+  FUTURE = store.get('bytetrail.future') === '1'; document.body.classList.toggle('future', FUTURE);
 
   const DAY_SEC = 0.5;
   const PACE = { easy: { label: 'Leisurely', miles: 0.7, eat: 0.8, hp: 1, morale: 1 }, steady: { label: 'Steady', miles: 1, eat: 1, hp: 0, morale: 0 }, fast: { label: 'Grueling', miles: 1.4, eat: 1.25, hp: -2, morale: -1 } };
@@ -198,7 +201,8 @@
     else if (p > 0.85 && r.stops[J.stop + 1]) { lx = 480 - (p - 0.85) / 0.15 * 190; art = r.stops[J.stop + 1].art; }
     A.props(ctx, theme, season, off, deco);
     if (art) A.landmark(ctx, art, lx, season, r.color);
-    A.vehicle(ctx, r.vehicle, J.atStop ? 150 : 170, A.ROAD_Y + 6, traveling ? sceneT : 0, deco);
+    if (FUTURE) A.future(ctx, sceneT, off, traveling);
+    A.vehicle(ctx, r.vehicle, J.atStop ? 150 : 170, A.ROAD_Y + 6, FUTURE || traveling ? sceneT : 0, deco, FUTURE);
     let part = null;
     if (J.weather === 'snow') part = 'snow'; else if (J.weather === 'rain') part = 'rain';
     else if (deco === 'hearts') part = 'hearts'; else if (season === 'fall' && theme !== 'tropics') part = 'leaves'; else if (season === 'spring' && theme !== 'desert') part = 'petals';
@@ -597,6 +601,7 @@
     $('how').onclick = () => $('howto').classList.toggle('hidden');
     $('setup-back').onclick = buildTitle;
     $('setup-go').onclick = startFromSetup;
+    const fm = $('future-mode'); fm.checked = FUTURE; fm.onchange = () => setFuture(fm.checked);
     $('btn-go').onclick = toggleTravel;
     $('btn-pace').onclick = cyclePace;
     $('btn-rest').onclick = rest;
