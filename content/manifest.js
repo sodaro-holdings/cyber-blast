@@ -12,6 +12,8 @@
    on the title screen as "NEW THIS WEEK".
    ===================================================================== */
 window.CYBER_MANIFEST = [
+  'content/packs/2026-w52.js',
+  'content/packs/2026-w51.js',
   'content/packs/2026-w50-holiday-threats.js',
   'content/packs/basics.js',
   'content/packs/hall-of-infamy.js',
