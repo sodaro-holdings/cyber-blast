@@ -62,6 +62,13 @@ from the Secret Squirrel Project artwork. Each round has two halves:
   Trainer, Honeypot, MFA Gate, EDR Sentinel, Segmentation Pylon, Immutable Backup) in five lanes to stop
   attack waves before they reach the data vault. Each defense counters specific attacks.
 - **Attack as Nightpaw:** break through an AI-built defense and capture the flag three times before time runs out.
+- **Heroes on the board:** White Squirrel and Nightpaw fight as live units. Defending, tap an empty tile to
+  move White Squirrel (her sword hits attacks in front of her); Q *Blade Sweep* clears a lane, E *Rally the Line*
+  repairs a lane and doubles its fire rate. Attacking, Nightpaw follows your attacks; Q *Shadow Step* makes the
+  next 3 attacks invisible, E *Signal Jam* shuts off a defense. The rival hero is played by the computer: Nightpaw
+  jams your defenses (tap to reboot) and White Squirrel chases your attacks.
+- **Strategy:** tap a placed defense to upgrade it (up to level 3) or sell it. A lane with 3 different defenses,
+  including a blocker and a shooter, is *layered* and gets +25% damage (defense in depth).
 - **Spy duel traps:** before each half, answer a question from this week's pack to defuse a trap or reveal hidden honeypots.
 - **Stays current:** the final defense wave of each round is a real threat from the newest weekly pack.
 - **World theaters:** choose a map pin based on a real attack. Each one changes the strategy (wave mix,

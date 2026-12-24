@@ -57,7 +57,26 @@ const G = {
   selected: null, cool: {}, waveIdx: -1, queue: [], spawnT: 0, prep: 0, waveHeadline: null, lastLane: -1, passiveT: 0,
   timeLeft: 0, breaches: 0, aiT: 0, revealHoney: false, trapPenalty: false,
   score: { defend: 0, attack: 0, quiz: 0 }, rounds: [], lessons: [], kills: 0,
+  hero: null, foe: null, targeting: null, layered: [], layerShown: new Set(),
 };
+// ---------------- heroes: the two operatives fight on the board ----------------
+const HERO = {
+  ws: { name: 'White Squirrel', range: 1.3, dmg: 34, rate: 0.55,
+    q: { key: 'Q', icon: '⚔', name: 'Blade Sweep', cd: 16, text: 'Slash every attack in this lane up to 4 tiles ahead (160 damage).' },
+    e: { key: 'E', icon: '📣', name: 'Rally the Line', cd: 28, text: 'Repair defenses in this lane by half and double their fire rate for 8 seconds.' } },
+  np: { name: 'Nightpaw',
+    q: { key: 'Q', icon: '🌫', name: 'Shadow Step', cd: 20, text: 'Your next 3 attacks stay invisible until they are close to the vault.' },
+    e: { key: 'E', icon: '⚡', name: 'Signal Jam', cd: 22, text: 'Pick a defense to jam: it stops working for 7 seconds.' } },
+};
+const QUIPS = {
+  ws: { start: ['Not on my line.', 'Honor. Blade. Line.'], sweep: ['Cleared!', 'Lane secure.', 'Not today.'], rally: ['Hold the line!', 'Layers up!'], breach: ['They got through. Adapt!', 'Patch that gap!'], jam: ['Reboot it!', 'Jammed? Isolate and restore.'], kill: ['Every packet answers to me.', 'Denied.'] },
+  np: { start: ['Your walls have cracks.', 'I only need one way in.'], jam: ['Static in your wires…', 'Signal jammed.'], shadow: ['Silence is my exploit.', 'Now you see me…'], capture: ['Flag taken.', 'Too slow, Squirrel.'], blocked: ['Hmph. Layers.', 'Next time.'] },
+};
+let bubbleH = 0;
+function say(who, kind) {
+  const line = rnd(QUIPS[who][kind] || ['…']); const b = $('bubble'); if (!b) return;
+  b.textContent = line; b.className = 'bubble ' + who; b.dataset.who = who; clearTimeout(bubbleH); bubbleH = setTimeout(() => b.classList.add('hidden'), 2200);
+}
 const side = () => (G.phase === 'attack' ? 'black' : 'white');
 
 // ---------------- audio ----------------
@@ -109,7 +128,7 @@ function buildCards() {
     const b = el(bar, 'button', 'card'); b.dataset.id = id; b.dataset.cost = cost;
     el(b, 'span', 'ci', d.icon); el(b, 'span', 'cn', d.name); el(b, 'span', 'cc', '₵' + cost); el(b, 'i', 'cool');
     b.title = d.blurb + (d.counter ? ' Countered by: ' + d.counter + '.' : '');
-    b.onclick = () => { G.selected = G.selected === id ? null : id; refreshCards(); showTip(id); sfx('chip'); };
+    b.onclick = () => { G.selected = G.selected === id ? null : id; G.targeting = null; closeDefPopup(); refreshCards(); refreshHeroPanel(); showTip(id); sfx('chip'); };
   });
   refreshCards();
 }
@@ -133,7 +152,7 @@ function placeDefense(type, lane, col, free) {
   const d = DEFENSES[type]; if (!d) return false;
   if (G.defs.some((x) => x.lane === lane && x.col === col)) return false;
   if (!free) { const c = defCost(type); if (G.credits < c || (G.cool[type] || 0) > 0) return false; G.credits -= c; G.cool[type] = d.cd; }
-  const o = { id: G.nid++, type, lane, col, hp: d.hp, max: d.hp, t: Math.random() * (d.rate || 1), armed: false, armT: d.arm || 0, hidden: false };
+  const o = { id: G.nid++, type, lane, col, hp: d.hp, max: d.hp, t: Math.random() * (d.rate || 1), armed: false, armT: d.arm || 0, hidden: false, lvl: 1, jam: 0 };
   if (type === 'honey' && G.phase === 'attack' && !G.revealHoney) o.hidden = true;
   G.defs.push(o); if (!o.hidden) S3.addDefense(o.id, type, lane, col); return true;
 }
@@ -143,7 +162,7 @@ function spawnAttack(type, lane, opts = {}) {
   for (let i = 0; i < n; i++) {
     const L = a.swarm ? Math.max(0, Math.min(GRID.lanes - 1, lane + (i % 2 ? 1 : 0) * (i > 1 ? -1 : 1))) : lane;
     const x = (a.mid ? 4.5 : GRID.cols + 0.3) + i * 0.35;
-    const o = { id: G.nid++, type, lane: L, x, hp: a.hp, max: a.hp, hopped: false, hop: null, stealth: !!a.stealth, revealed: false, slow: 0, name: opts.name };
+    const o = { id: G.nid++, type, lane: L, x, hp: a.hp, max: a.hp, hopped: false, hop: null, stealth: !!a.stealth || !!opts.shadow, revealed: false, slow: 0, name: opts.name };
     G.atks.push(o); S3.addAttack(o.id, type, L, x);
   }
 }
@@ -196,11 +215,109 @@ function trapBefore(half, next) {
     });
   }, 'trap');
 }
-function resetBoard() { S3.clear(); G.defs = []; G.atks = []; G.shots = []; G.chips = []; G.cool = {}; G.selected = null; G.ir = Array(GRID.lanes).fill(true); }
+function setupHeroes(me, foe) {
+  const homeX = (k) => k === 'ws' ? -0.6 : GRID.cols - 0.1;
+  G.hero = { key: me, lane: 2, x: homeX(me), cdQ: 4, cdE: 8, t: 0, rally: 0, rallyLane: -1, shadow: 0 };
+  G.foe = { key: foe, lane: 2, x: homeX(foe), cdQ: 10, t: 0, act: foe === 'np' ? 16 - G.roundIdx * 2 : 1, rally: 0, rallyLane: -1 };
+  G.targeting = null; G.layered = Array(GRID.lanes).fill(false); G.layerShown = new Set();
+  ['ws', 'np'].forEach((k) => S3.heroShow(k, true));
+  S3.heroMove(me, 2, G.hero.x); S3.heroMove(foe, 2, G.foe.x); S3.heroSelect(me, false); S3.heroSelect(foe, false);
+  buildHeroPanel();
+}
+function buildHeroPanel() {
+  const p = $('heroes'); p.innerHTML = ''; const k = G.hero.key, H = HERO[k];
+  const port = el(p, 'div', 'hp-port ' + k); const im = el(port, 'img'); im.src = 'ctf/art/' + k + '.png'; im.alt = H.name;
+  const info = el(port, 'div'); el(info, 'b', '', H.name.toUpperCase()); el(info, 'span', '', k === 'ws' ? 'Tap an empty tile to move' : 'Moves to the lane you attack');
+  ['q', 'e'].forEach((slot) => { const A = H[slot]; const b = el(p, 'button', 'ab'); b.dataset.slot = slot; el(b, 'span', 'ai', A.icon); el(b, 'span', 'an', A.name); el(b, 'span', 'ak', A.key); el(b, 'i', 'cool'); b.title = A.text; b.onclick = () => useAbility(slot); });
+}
+function refreshHeroPanel() {
+  if (!G.hero) return; const H = HERO[G.hero.key];
+  document.querySelectorAll('#heroes .ab').forEach((b) => { const slot = b.dataset.slot, cd = slot === 'q' ? G.hero.cdQ : G.hero.cdE; b.classList.toggle('ready', cd <= 0); b.classList.toggle('aim', G.targeting === slot); b.querySelector('.cool').style.height = (cd > 0 ? (cd / H[slot].cd) * 100 : 0) + '%'; });
+}
+function moveHero(h, lane, x) { h.lane = lane; h.x = x; S3.heroMove(h.key, lane, x); }
+function heroDamage(a, dmg) { a.hp -= dmg * (a.type === 'nightpaw' ? 0.5 : 1); S3.updateAttack(a.id, a.lane, a.x, a.hp / a.max, { hit: true }); if (a.hp <= 0) killAttack(a); }
+function bladeSweep(h) {
+  const x0 = h.x - 0.5, x1 = h.x + 4; S3.heroSweep('ws', h.lane, x0, x1); sfx('hit');
+  let n = 0; G.atks.forEach((a) => { if (!a.dead && a.lane === h.lane && a.x >= x0 && a.x <= x1 && !(a.stealth && !a.revealed)) { heroDamage(a, 160); n++; } }); return n;
+}
+function rallyLine(h) {
+  S3.rally(h.lane); h.rally = 8; h.rallyLane = h.lane;
+  G.defs.forEach((d) => { if (d.lane === h.lane && !d.dead) { d.hp = Math.min(d.max, d.hp + d.max * 0.5); S3.updateDefense(d.id, d.hp / d.max); } });
+}
+function jamDefense(d, secs) { d.jam = secs; S3.jam(d.id, true); }
+function useAbility(slot) {
+  if (!G.hero || G.paused || (G.phase !== 'defend' && G.phase !== 'attack')) return;
+  const h = G.hero, A = HERO[h.key][slot], cdKey = slot === 'q' ? 'cdQ' : 'cdE';
+  if (h[cdKey] > 0) { toast(A.name + ' recharging (' + Math.ceil(h[cdKey]) + 's).', 'warn'); return; }
+  if (h.key === 'ws') {
+    if (slot === 'q') { const n = bladeSweep(h); say('ws', 'sweep'); if (!n) toast('Blade Sweep hit nothing. Move White Squirrel to a busy lane first.', 'info'); }
+    else { rallyLine(h); say('ws', 'rally'); toast('Rally: lane ' + (h.lane + 1) + ' repaired, firing twice as fast for 8 s.', 'good'); }
+    h[cdKey] = A.cd; sfx('wave');
+  } else {
+    if (slot === 'q') { h.shadow = 3; h[cdKey] = A.cd; S3.smoke(h.lane, h.x); say('np', 'shadow'); toast('Shadow Step: your next 3 attacks are invisible until they get close.', 'good'); sfx('wave'); }
+    else { G.targeting = G.targeting === 'e' ? null : 'e'; G.selected = null; refreshCards(); toast(G.targeting ? 'Signal Jam: tap a defense to jam it.' : 'Signal Jam cancelled.', 'info'); }
+  }
+  refreshHeroPanel();
+}
+function updateHeroes(dt) {
+  const h = G.hero, f = G.foe; if (!h) return;
+  [h, f].forEach((u) => { u.cdQ = Math.max(0, u.cdQ - dt); if (u.cdE !== undefined) u.cdE = Math.max(0, u.cdE - dt); if (u.rally > 0) u.rally -= dt; });
+  // White Squirrel's sword: whoever controls her
+  const ws = h.key === 'ws' ? h : f; ws.t -= dt;
+  if (ws.t <= 0) {
+    const tgt = G.atks.filter((a) => !a.dead && a.lane === ws.lane && a.x >= ws.x - 0.5 && a.x <= ws.x + HERO.ws.range && !(a.stealth && !a.revealed)).sort((p, q) => p.x - q.x)[0];
+    if (tgt) { ws.t = HERO.ws.rate; S3.heroSlash('ws', tgt.lane, tgt.x); heroDamage(tgt, HERO.ws.dmg * (1 + G.roundIdx * 0.15)); } else ws.t = 0.15;
+  }
+  if (f.key === 'ws') { // AI White Squirrel defends against you (attack phase)
+    f.act -= dt;
+    if (f.act <= 0) {
+      f.act = 0.9 - G.roundIdx * 0.15;
+      const threat = G.atks.filter((a) => !a.dead && !(a.stealth && !a.revealed)).sort((p, q) => p.x - q.x)[0];
+      if (threat) { const tx = Math.max(-0.6, Math.min(3, threat.x - 0.8)); if (threat.lane !== f.lane || Math.abs(tx - f.x) > 0.6) moveHero(f, threat.lane, tx); }
+      else if (f.lane !== 2 || f.x > 0) moveHero(f, 2, -0.6);
+      const inLane = G.atks.filter((a) => !a.dead && a.lane === f.lane && a.x >= f.x - 0.5 && a.x <= f.x + 4 && !(a.stealth && !a.revealed)).length;
+      if (f.cdQ <= 0 && inLane >= 2) { bladeSweep(f); f.cdQ = 18 - G.roundIdx * 2; say('ws', 'sweep'); }
+    }
+  } else { // AI Nightpaw harasses your defense (defend phase)
+    f.act -= dt;
+    if (f.act <= 0 && G.waveIdx >= 0) {
+      f.act = 22 - G.roundIdx * 4 + Math.random() * 4;
+      const cand = G.defs.filter((d) => !d.dead && !d.jam && ['shooter', 'aoe', 'gen'].includes(DEFENSES[d.type].kind)).sort((p, q) => (DEFENSES[q.type].cost * q.lvl) - (DEFENSES[p.type].cost * p.lvl));
+      const d = cand[0];
+      if (d) { moveHero(f, d.lane, GRID.cols - 0.1); jamDefense(d, 6 + G.roundIdx); say('np', 'jam'); banner('SIGNAL JAMMED', 'Nightpaw jammed your ' + DEFENSES[d.type].name + '. Tap it to reboot.', 'bad'); }
+    }
+  }
+}
+function updateLayers() {
+  for (let l = 0; l < GRID.lanes; l++) {
+    const ds = G.defs.filter((d) => d.lane === l && !d.dead), kinds = new Set(ds.map((d) => DEFENSES[d.type].kind)), types = new Set(ds.map((d) => d.type));
+    const on = types.size >= 3 && kinds.has('blocker') && (kinds.has('shooter') || kinds.has('aoe'));
+    if (on !== G.layered[l]) { G.layered[l] = on; S3.layered(l, on); if (on && G.phase === 'defend' && !G.layerShown.has(l)) { G.layerShown.add(l); toast('🛡 Defense in depth: lane ' + (l + 1) + ' is layered, +25% damage.', 'good'); } }
+  }
+}
+// upgrade / sell popup for a placed defense
+const upCost = (d) => r5(defCost(d.type) * (d.lvl === 1 ? 0.6 : 0.9));
+function openDefPopup(d) {
+  const p = $('defpop'), D = DEFENSES[d.type], pos = S3.screenOf(d.lane, d.col, 1.6); p.innerHTML = '';
+  el(p, 'b', '', D.icon + ' ' + D.name + ' · Lv ' + d.lvl);
+  if (d.lvl < 3) { const c = upCost(d), u = el(p, 'button', 'btn primary', '⬆ Upgrade ₵' + c); u.disabled = G.credits < c; u.onclick = (e) => { e.stopPropagation(); upgradeDefense(d); closeDefPopup(); }; }
+  else el(p, 'span', 'muted', 'Max level');
+  const refund = r5(defCost(d.type) * 0.5 + (d.lvl - 1) * defCost(d.type) * 0.3);
+  const sb = el(p, 'button', 'btn', '♻ Sell +₵' + refund); sb.onclick = (e) => { e.stopPropagation(); d.dead = true; S3.removeDefense(d.id, false); G.credits += refund; sfx('chip'); closeDefPopup(); };
+  el(p, 'small', 'muted', d.lvl < 3 ? (D.kind === 'gen' ? 'Upgrade: +10 credits per chip, tougher.' : 'Upgrade: +50% toughness, +40% damage.') : '');
+  p.style.left = Math.max(8, Math.min(innerWidth - 220, pos.x - 105)) + 'px'; p.style.top = Math.max(60, pos.y - 140) + 'px'; p.classList.remove('hidden'); G.popup = d.id;
+}
+function closeDefPopup() { $('defpop').classList.add('hidden'); G.popup = null; }
+function upgradeDefense(d) {
+  const c = upCost(d); if (G.credits < c || d.lvl >= 3) return; G.credits -= c; d.lvl++; d.max = Math.round(d.max * 1.5); d.hp = d.max; S3.defLevel(d.id, d.lvl); S3.updateDefense(d.id, 1); sfx('place');
+  toast(DEFENSES[d.type].name + ' upgraded to level ' + d.lvl + '.', 'good');
+}
+function resetBoard() { closeDefPopup(); G.hero = null; G.foe = null; S3.clear(); G.defs = []; G.atks = []; G.shots = []; G.chips = []; G.cool = {}; G.selected = null; G.ir = Array(GRID.lanes).fill(true); }
 function startDefend() {
   resetBoard(); const r = ROUNDS[G.roundIdx];
   G.phase = 'defend'; G.paused = false; G.credits = r.start + (G.trapPenalty ? -50 : 75); G.hearts = 3; G.waveIdx = -1; G.queue = []; G.prep = 18; G.passiveT = 0;
   S3.setMode('play'); setHud(); buildCards(); $('hud').classList.remove('hidden'); $('h-flags').parentElement.querySelector('span').textContent = 'VAULT';
+  setupHeroes('ws', 'np'); setTimeout(() => say('ws', 'start'), 900);
   banner('DEFEND THE FLAG', TH().region + ' · ' + TH().event + '. First wave in 18 seconds.');
   setTimeout(() => toast('🗺 Theater strategy: ' + TH().defend, 'info'), 1200);
   if (G.roundIdx === 0) setTimeout(() => toast('Tip: start with SOC Analysts on the left for credits, then Patch Cannons.', 'info'), 5200);
@@ -239,6 +356,7 @@ function startAttack() {
   resetBoard(); const r = ROUNDS[G.roundIdx];
   G.phase = 'attack'; G.paused = false; G.credits = r.attackBudget; G.timeLeft = r.attackTime; G.breaches = 0; G.passiveT = 0; G.aiT = 8;
   S3.setMode('play'); setHud(); buildCards(); $('hud').classList.remove('hidden'); $('h-flags').parentElement.querySelector('span').textContent = 'FLAGS';
+  setupHeroes('np', 'ws'); setTimeout(() => say('np', 'start'), 900);
   aiBuild(r.ai);
   banner('CAPTURE THE FLAG', 'Send attacks down weak lanes. Read the defenses: each one counters something.', 'black');
   setTimeout(() => toast('🗺 Theater strategy: ' + TH().attack, 'info'), 1200);
@@ -304,18 +422,23 @@ function update(dt) {
     G.aiT -= dt;
     if (G.aiT <= 0) { G.aiT = 11 - G.roundIdx * 1.5; const press = Array(GRID.lanes).fill(0); G.atks.forEach((a) => press[a.lane] += a.hp); const l = press.indexOf(Math.max(...press)); if (press[l] > 0) { const pick = rnd(G.roundIdx > 0 ? ['patch', 'fw', 'edr', 'train'] : ['patch', 'fw', 'train']); const col = [1, 2, 3, 5].find((c) => !G.defs.some((d) => d.lane === l && d.col === c)); if (col !== undefined) { placeDefense(pick, l, col, true); toast('White Squirrel reinforced lane ' + (l + 1) + ' with ' + DEFENSES[pick].name, 'info'); } } }
   }
+  updateHeroes(dt); updateLayers();
   // defenses act
   for (const d of G.defs) {
-    if (d.dead) continue; const D = DEFENSES[d.type]; d.t -= dt;
-    if (D.kind === 'gen' && d.t <= 0) { d.t = D.rate; if (G.phase === 'defend') { const ch = { id: G.nid++, lane: d.lane, col: d.col, life: 8 }; G.chips.push(ch); S3.chip(ch.id, d.lane, d.col); } }
+    if (d.dead) continue; const D = DEFENSES[d.type];
+    if (d.jam > 0) { d.jam -= dt; if (d.jam <= 0) { d.jam = 0; S3.jam(d.id, false); } continue; }
+    const rallied = [G.hero, G.foe].some((u) => u && u.rally > 0 && u.rallyLane === d.lane);
+    d.t -= dt * (rallied ? 2 : 1);
+    const pow = (1 + 0.4 * (d.lvl - 1)) * (G.layered[d.lane] ? 1.25 : 1);
+    if (D.kind === 'gen' && d.t <= 0) { d.t = D.rate; if (G.phase === 'defend') { const ch = { id: G.nid++, lane: d.lane, col: d.col, life: 8, amt: D.amount + (d.lvl - 1) * 10 }; G.chips.push(ch); S3.chip(ch.id, d.lane, d.col); } }
     if (D.kind === 'shooter' && d.t <= 0) {
       const target = G.atks.some((a) => !a.dead && a.lane === d.lane && a.x >= d.col - 0.2 && a.x < GRID.cols + 0.2 && !(a.stealth && !a.revealed));
-      if (target) { d.t = D.rate; const s = { id: G.nid++, from: d.type, lane: d.lane, x: d.col + 0.3, dmg: D.dmg }; G.shots.push(s); S3.addShot(s.id, d.type, d.lane, s.x); S3.updateDefense(d.id, d.hp / d.max, { fired: true }); if (G.phase === 'defend') sfx('shoot'); }
+      if (target) { d.t = D.rate; const s = { id: G.nid++, from: d.type, lane: d.lane, x: d.col + 0.3, dmg: D.dmg * pow }; G.shots.push(s); S3.addShot(s.id, d.type, d.lane, s.x); S3.updateDefense(d.id, d.hp / d.max, { fired: true }); if (G.phase === 'defend') sfx('shoot'); }
       else d.t = 0.2;
     }
     if (D.kind === 'aoe' && d.t <= 0) {
       const near = G.atks.filter((a) => !a.dead && Math.hypot(a.x - d.col, a.lane - d.lane) <= D.radius);
-      if (near.length) { d.t = D.rate; S3.pulse(d.lane, d.col, D.radius); near.forEach((a) => { a.hp -= D.dmg * dmgMult(d.type, a.type); S3.updateAttack(a.id, a.lane, a.x, a.hp / a.max, { hit: true }); if (a.hp <= 0) killAttack(a, d); }); } else d.t = 0.3;
+      if (near.length) { d.t = D.rate; S3.pulse(d.lane, d.col, D.radius); near.forEach((a) => { a.hp -= D.dmg * pow * dmgMult(d.type, a.type); S3.updateAttack(a.id, a.lane, a.x, a.hp / a.max, { hit: true }); if (a.hp <= 0) killAttack(a, d); }); } else d.t = 0.3;
     }
     if (D.kind === 'trap') { if (!d.armed) { d.armT -= dt; if (d.armT <= 0) { d.armed = true; S3.updateDefense(d.id, 1, { armed: true }); } } }
   }
@@ -334,7 +457,7 @@ function update(dt) {
   // attacks act
   for (const a of G.atks) {
     if (a.dead) continue; const A = ATTACKS[a.type];
-    if (a.stealth && !a.revealed && a.x < 4) { a.revealed = true; if (G.phase === 'defend') toast('Nightpaw de-cloaked!', 'warn'); }
+    if (a.stealth && !a.revealed && a.x < (a.type === 'nightpaw' ? 4 : 2.5)) { a.revealed = true; if (G.phase === 'defend') toast('Nightpaw de-cloaked!', 'warn'); }
     if (a.hop) { a.hop.t += dt / 0.8; a.x -= dt * 1.4; if (a.hop.t >= 1) a.hop = null; S3.updateAttack(a.id, a.lane, a.x, a.hp / a.max, { hop: a.hop ? a.hop.t : undefined }); continue; }
     const blk = frontBlocker(a);
     if (blk) {
@@ -353,8 +476,8 @@ function update(dt) {
     if (a.x < -0.55) {
       if (G.ir[a.lane]) { G.ir[a.lane] = false; S3.sweep(a.lane); G.atks.forEach((o) => { if (!o.dead && o.lane === a.lane && o.x < GRID.cols) killAttack(o); }); toast('Incident response swept lane ' + (a.lane + 1) + ' (one use per lane).', G.phase === 'defend' ? 'info' : 'warn'); continue; }
       a.dead = true; S3.removeAttack(a.id, false); S3.breach(); sfx('breach');
-      if (G.phase === 'defend') { G.hearts--; banner('VAULT BREACHED', ATTACKS[a.type].name + ' reached the data. ' + G.hearts + ' / 3 integrity left', 'bad'); if (G.hearts <= 0) { endDefend(false); return; } }
-      else { G.breaches++; G.score.attack += 0; banner('🚩 FLAG CAPTURED', G.breaches + ' / 3 · ' + ATTACKS[a.type].name + ' got through', 'black'); if (G.breaches >= 3) { endAttack(); return; } }
+      if (G.phase === 'defend') { say('ws', 'breach'); G.hearts--; banner('VAULT BREACHED', ATTACKS[a.type].name + ' reached the data. ' + G.hearts + ' / 3 integrity left', 'bad'); if (G.hearts <= 0) { endDefend(false); return; } }
+      else { say('np', 'capture'); G.breaches++; G.score.attack += 0; banner('🚩 FLAG CAPTURED', G.breaches + ' / 3 · ' + ATTACKS[a.type].name + ' got through', 'black'); if (G.breaches >= 3) { endAttack(); return; } }
       continue;
     }
     S3.updateAttack(a.id, a.lane, a.x, a.hp / a.max, { stealth: a.stealth ? !a.revealed : undefined });
@@ -377,7 +500,7 @@ function hud() {
   }
   $('h-score').textContent = (G.score.defend + G.score.attack + G.score.quiz).toLocaleString();
   $('h-ir').textContent = G.ir.map((x) => (x ? '●' : '○')).join(' ');
-  refreshCards();
+  refreshCards(); refreshHeroPanel();
 }
 
 // ---------------- input ----------------
@@ -386,8 +509,22 @@ function onPointer(e, click) {
   if (G.paused || (G.phase !== 'defend' && G.phase !== 'attack')) { S3.hover(null); return; }
   const cell = S3.tileAt(e.clientX, e.clientY);
   if (!click) { const ok = cell && G.selected && (side() === 'black' || !G.defs.some((d) => d.lane === cell.lane && d.col === cell.col)); S3.hover(G.selected ? cell : null, ok); return; }
-  if (G.phase === 'defend') { const cid = S3.chipAt(e.clientX, e.clientY, G.chips); if (cid) { const c = G.chips.find((x) => x.id === cid); c.dead = true; G.credits += DEFENSES.soc.amount; S3.removeChip(cid); sfx('chip'); return; } }
-  if (!cell || !G.selected) return;
+  if (G.phase === 'defend') { const cid = S3.chipAt(e.clientX, e.clientY, G.chips); if (cid) { const c = G.chips.find((x) => x.id === cid); c.dead = true; G.credits += c.amt || DEFENSES.soc.amount; S3.removeChip(cid); sfx('chip'); return; } }
+  if (G.popup) { closeDefPopup(); if (!cell) return; }
+  if (!cell) return;
+  const here = G.defs.find((x) => !x.dead && x.lane === cell.lane && x.col === cell.col && !x.hidden);
+  if (G.targeting === 'e' && G.phase === 'attack') { // Nightpaw's Signal Jam
+    if (!here) { toast('Tap a defense to jam it.', 'warn'); return; }
+    jamDefense(here, 7); G.hero.cdE = HERO.np.e.cd; G.targeting = null; moveHero(G.hero, cell.lane, GRID.cols - 0.1); say('np', 'jam'); sfx('hit'); refreshHeroPanel(); return;
+  }
+  if (!G.selected) {
+    if (G.phase === 'defend') {
+      if (here && here.jam > 0) { here.jam = 0; S3.jam(here.id, false); sfx('chip'); say('ws', 'jam'); toast('Rebooted. Real teams isolate a jammed system, restore it from a known-good state, then watch it.', 'good'); return; }
+      if (here) { openDefPopup(here); return; }
+      moveHero(G.hero, cell.lane, cell.col); sfx('chip'); return;
+    }
+    toast('Pick an attack card first, or use Nightpaw\'s abilities (Q / E).', 'info'); return;
+  }
   if (side() === 'white') {
     const d = DEFENSES[G.selected];
     if (G.defs.some((x) => x.lane === cell.lane && x.col === cell.col)) { toast('That tile is taken.', 'warn'); return; }
@@ -399,7 +536,9 @@ function onPointer(e, click) {
     if ((G.cool[G.selected] || 0) > 0) { toast('Recharging…', 'warn'); return; }
     if (G.credits < cost) { toast('Not enough exploit credits.', 'warn'); return; }
     if (G.timeLeft <= 0) { toast('Time is up.', 'warn'); return; }
-    G.credits -= cost; G.cool[G.selected] = G.selected === 'nightpaw' ? 999 : 3; spawnAttack(G.selected, cell.lane); sfx('place');
+    G.credits -= cost; G.cool[G.selected] = G.selected === 'nightpaw' ? 999 : 3;
+    const shadow = G.hero && G.hero.shadow > 0; if (shadow) G.hero.shadow--;
+    spawnAttack(G.selected, cell.lane, { shadow }); sfx('place'); if (G.hero) moveHero(G.hero, cell.lane, GRID.cols - 0.1); if (shadow) S3.smoke(cell.lane, GRID.cols);
     S3.laneGlow(cell.lane, true, 0xff3a5a); setTimeout(() => S3.laneGlow(cell.lane, false), 400);
   }
 }
@@ -407,7 +546,8 @@ view.addEventListener('pointermove', (e) => onPointer(e, false));
 view.addEventListener('pointerdown', (e) => onPointer(e, true));
 addEventListener('keydown', (e) => {
   if (!$('modal').classList.contains('hidden')) { if (/^Digit[1-4]$/.test(e.code)) { const b = document.querySelector('#modal .opt[data-k="' + e.code.slice(5) + '"]'); if (b && !b.disabled) b.click(); } return; }
-  if (e.code === 'Escape') { G.selected = null; $('tip').classList.add('hidden'); refreshCards(); }
+  if (e.code === 'Escape') { G.selected = null; G.targeting = null; closeDefPopup(); $('tip').classList.add('hidden'); refreshCards(); refreshHeroPanel(); }
+  if (e.code === 'KeyQ') useAbility('q'); if (e.code === 'KeyE') useAbility('e');
   if (e.code === 'KeyP') togglePause();
   if (/^Digit[1-9]$/.test(e.code) && (G.phase === 'defend' || G.phase === 'attack')) { const b = document.querySelectorAll('#cards .card')[+e.code.slice(5) - 1]; if (b) b.click(); }
 });
@@ -476,9 +616,11 @@ $('t-how').onclick = () => modal((card) => {
   el(card, 'h2', '', 'How to play');
   [['🛡 Defend (White Squirrel)', 'Choose a defense card, then a tile. Attacks walk from the threat portal (right) toward the data vault (left). SOC Analysts make credit chips: tap them to collect. Each defense counters certain attacks: read the cards.'],
    ['🚩 Attack (Nightpaw)', 'White Squirrel\'s AI builds a defense. Pick an attack card and tap a lane to send it. Capture the flag 3 times before the timer ends. Look for lanes missing the right counter.'],
+   ['⚔ Heroes', 'White Squirrel and Nightpaw fight on the board. Defending: tap an empty tile to move White Squirrel; her sword hits attacks in front of her. Q Blade Sweep clears a lane, E Rally repairs and speeds up a lane. Attacking: Nightpaw follows your attacks. Q Shadow Step makes the next 3 attacks invisible, E Signal Jam shuts off a defense.'],
+   ['🧠 Strategy', 'Tap a placed defense to upgrade (up to level 3) or sell it. A lane with 3 different defenses, including a blocker and a shooter, is layered: +25% damage. When Nightpaw jams a defense, tap it to reboot.'],
    ['🕵 Spy duel traps', 'Before each half the rival leaves a trap or honeytoken. Answer the question (from this week\'s real cyber news) to defuse it.'],
    ['📰 Stays current', 'Each round\'s final defense wave is a real threat from this week\'s briefing, with a debrief on how to defend against it.'],
-   ['⌨ Keys', '1–9 pick a card · Esc cancel · P pause · 1–4 answer questions.']].forEach(([h, p]) => { const d = el(card, 'div', 'how'); el(d, 'b', '', h); el(d, 'p', '', p); });
+   ['⌨ Keys', '1–9 pick a card · Q / E hero abilities · Esc cancel · P pause · 1–4 answer questions.']].forEach(([h, p]) => { const d = el(card, 'div', 'how'); el(d, 'b', '', h); el(d, 'p', '', p); });
   const b = el(card, 'button', 'btn primary', 'Got it'); b.onclick = () => { closeModal(); G.paused = true; };
 });
 $('s-back').onclick = () => { $('select').classList.add('hidden'); $('title').classList.remove('hidden'); };
@@ -499,6 +641,7 @@ function loop(now) {
   if (!G.paused && (G.phase === 'defend' || G.phase === 'attack')) update(dt);
   hudT -= dt; if (hudT <= 0 && (G.phase === 'defend' || G.phase === 'attack')) { hudT = 0.15; hud(); }
   S3.render(dt, now / 1000);
+  const bub = $('bubble'); if (bub && !bub.classList.contains('hidden')) { const p = S3.heroScreen(bub.dataset.who); if (p) { const hw = bub.offsetWidth / 2 + 8; bub.style.left = Math.max(hw, Math.min(innerWidth - hw, p.x)) + 'px'; bub.style.top = Math.max(bub.offsetHeight + 70, p.y) + 'px'; } else bub.classList.add('hidden'); }
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
