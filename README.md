@@ -28,6 +28,7 @@ which recharges in Cinematic view.
 | `mobile.html` | Mobile edition: lighter city, drag-to-steer, auto-accelerate, VISION and BRAKE buttons. |
 | `trail/` | *Byte Trail*: a road-trip adventure across America (works on desktop and phones). |
 | `office/` | *Insider Access*: walk a virtual office during an authorized physical and social engineering assessment. |
+| `ctf/` | *CTF-Sodaro-Holdings*: a 3D white hat vs black hat lane-strategy game with the Secret Squirrel Project characters. |
 | `v1/` | The original 2D desert racer, *Silicon Sands*. |
 
 ## Byte Trail (trail/)
@@ -51,6 +52,27 @@ then manage supplies, cash, morale, device security and a crew of four as you tr
   climb ladders past malware orbs to reach the terminal.
 
 Route data, holidays and road events live in `trail/js/data.js`. Progress saves in the browser.
+
+## CTF-Sodaro-Holdings (ctf/)
+
+A cinematic 3D spy-duel strategy game starring **White Squirrel** (white hat) and **Nightpaw** (black hat)
+from the Secret Squirrel Project artwork. Each round has two halves:
+
+- **Defend as White Squirrel:** place security controls (SOC Analyst, Patch Cannon, Firewall, Awareness
+  Trainer, Honeypot, MFA Gate, EDR Sentinel, Segmentation Pylon, Immutable Backup) in five lanes to stop
+  attack waves before they reach the data vault. Each defense counters specific attacks.
+- **Attack as Nightpaw:** break through an AI-built defense and capture the flag three times before time runs out.
+- **Spy duel traps:** before each half, answer a question from this week's pack to defuse a trap or reveal hidden honeypots.
+- **Stays current:** the final defense wave of each round is a real threat from the newest weekly pack.
+- **World theaters:** choose a map pin based on a real attack. Each one changes the strategy (wave mix,
+  discounted and early-unlocked defenses, a cheaper signature attack): Colonial Pipeline (2021),
+  WannaCry and the NHS (2017), NotPetya (2017), Shamoon at Saudi Aramco (2012), the Bangladesh Bank SWIFT
+  heist (2016) and the Mirai botnet (2016). Edit `THEATERS` in `ctf/js/data.js` to add more.
+- **Beyond Earth (coming soon):** Lunar Relay, Mars Colony, Europa Deep Ice, Asteroid Belt and First Contact
+  are shown as locked missions (`MISSIONS` in `ctf/js/data.js`).
+
+Character art: web-sized copies in `ctf/art/`, made from the project owner's Secret Squirrel Project images.
+The full-size originals are kept locally in `ctf/art/src/` and are not committed.
 
 ## Insider Access (office/)
 
