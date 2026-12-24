@@ -248,3 +248,5 @@ body.black .card .cc { color: var(--o2); }
   .tip { top: 118px; bottom: auto; }
   .h-res { top: 62px; }
 }
+.credit { font-size: 13px; color: var(--muted); margin: 6px 0; } .credit a { color: var(--o2); font-weight: 600; }
+.credit.small { font-size: 12px; }

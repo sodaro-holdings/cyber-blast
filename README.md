@@ -78,7 +78,8 @@ from the Secret Squirrel Project artwork. Each round has two halves:
 - **Beyond Earth (coming soon):** Lunar Relay, Mars Colony, Europa Deep Ice, Asteroid Belt and First Contact
   are shown as locked missions (`MISSIONS` in `ctf/js/data.js`).
 
-Character art: web-sized copies in `ctf/art/`, made from the project owner's Secret Squirrel Project images.
+Character credit: White Squirrel, Nightpaw and the Secret Squirrel Project artwork are by **Todd Plumblee**
+([@tmplumblee on Instagram](https://www.instagram.com/tmplumblee)). Web-sized copies are in `ctf/art/`.
 The full-size originals are kept locally in `ctf/art/src/` and are not committed.
 
 ## Insider Access (office/)
